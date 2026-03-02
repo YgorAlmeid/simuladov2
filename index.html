@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Simulado</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<style>
+body { font-family: Arial; max-width: 900px; margin: auto; }
+.question { margin-bottom: 25px; }
+textarea { width: 100%; height: 80px; }
+.result { background: #f2f2f2; padding: 10px; margin-top: 5px; }
+button { padding: 10px 15px; margin-top: 20px; cursor: pointer; }
+select { padding: 8px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<h2>Simulado - 10 Questões</h2>
+
+<select id="filtroDocumento">
+  <option value="">Selecione o documento</option>
+  <option value="Código de Conduta Militar">Código de Conduta Militar</option>
+  <option value="Código Penal Militar">Código Penal Militar</option>
+  <option value="Plano de Controle Emergencial">Plano de Controle Emergencial</option>
+  <option value="Código de Comando do Batalhão">Código de Comando do Batalhão</option>
+</select>
+
+<button onclick="gerarSimulado()">Gerar Simulado</button>
+
+<div id="quiz"></div>
+
+<button onclick="mostrarGabarito()">Mostrar Gabarito</button>
+
+<script>
+let banco = [];
+let selecionadas = [];
+
+fetch('Perguntas.xlsx')
+  .then(res => res.arrayBuffer())
+  .then(data => {
+    const workbook = XLSX.read(data, { type: 'array' });
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const json = XLSX.utils.sheet_to_json(sheet);
+
+    banco = json
+      .map(row => ({
+        id: row["id"],
+        pergunta: row["pergunta"],
+        resposta: row["resposta"],
+        documento: row["documento"]
+      }))
+      .filter(q => q.id && q.pergunta && q.resposta && q.documento);
+
+    console.log("Banco carregado:", banco.length);
+  });
+
+function gerarSimulado() {
+  const docSelecionado = document.getElementById("filtroDocumento").value;
+
+  if (!docSelecionado) {
+    alert("Selecione um documento primeiro.");
+    return;
+  }
+
+  const filtradas = banco.filter(q => q.documento === docSelecionado);
+
+  if (filtradas.length < 10) {
+    alert("Não há 10 questões suficientes nesse documento.");
+    return;
+  }
+
+  selecionadas = filtradas
+    .sort(() => 0.5 - Math.random())
+    .slice(0, 10);
+
+  const quizDiv = document.getElementById("quiz");
+  quizDiv.innerHTML = "";
+
+  selecionadas.forEach((q, i) => {
+    quizDiv.innerHTML += `
+      <div class="question">
+        <b>${i+1}) [ID ${q.id}] ${q.pergunta}</b>
+        <textarea id="resp${i}"></textarea>
+        <div id="resultado${i}" class="result"></div>
+      </div>
+    `;
+  });
+}
+
+function mostrarGabarito() {
+  selecionadas.forEach((q, i) => {
+    let respostaUsuario = document.getElementById("resp" + i).value;
+    let resultado = document.getElementById("resultado" + i);
+
+    resultado.innerHTML =
+      "<strong>Sua resposta:</strong> " + respostaUsuario +
+      "<br><strong>Resposta correta:</strong> " + q.resposta;
+  });
+}
+</script>
+
+</body>
+</html>
